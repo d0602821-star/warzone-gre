@@ -4,9 +4,11 @@ param(
  [string]$Router='192.168.1.1',
  [ValidateRange(1,65535)][int]$Port=22,
  [ValidateRange(1,65535)][int]$GamePort=3074,
+ [string]$Identity="",
  [switch]$Geo
 )
 $ErrorActionPreference='Stop'
+if ($Identity -and ($Identity.Contains('"') -or !(Test-Path -LiteralPath $Identity -PathType Leaf))){throw 'Проверьте SSH-ключ.'}
 if ($Router -notmatch '^\d{1,3}(\.\d{1,3}){3}$' -or ![Net.IPAddress]::TryParse($Router,[ref]$null)){throw 'Проверьте IPv4 роутера.'}
 $names=[ordered]@{Status='Статус';Auto='Auto';PL='Польша';DE='Германия';HY2='Hysteria 2'}
 if($Action -eq 'Shortcuts'){
@@ -19,6 +21,7 @@ if($Action -eq 'Shortcuts'){
   $s.TargetPath="$PSHOME\powershell.exe"
   $s.Arguments="-NoProfile -File ""$PSCommandPath"" -Action $k -Router $Router -Port $Port -GamePort $GamePort"
   if($Geo -and $k -eq 'Status'){$s.Arguments+=' -Geo'}
+  if($Identity){$s.Arguments+=' -Identity "'+$Identity+'"'}
   $s.WorkingDirectory=$PSScriptRoot
   $s.Save()
  }
@@ -26,6 +29,7 @@ if($Action -eq 'Shortcuts'){
 }
 $ssh=(Get-Command ssh.exe -CommandType Application).Source
 $base=@('-p',"$Port",'-o','ConnectTimeout=6','-o','StrictHostKeyChecking=yes','-o','ServerAliveInterval=5','-o','ServerAliveCountMax=1')
+if($Identity){$base+=@('-o','IdentitiesOnly=yes','-i',$Identity)}
 if($Action -notin 'Status','Once'){
  try {
   if((Get-Process cod -ErrorAction SilentlyContinue) -or (Get-NetUDPEndpoint -LocalPort $GamePort -ErrorAction SilentlyContinue)){throw "Закройте игру. UDP $GamePort занят."}

@@ -1,4 +1,4 @@
-﻿param([string]$Podkop="$PSScriptRoot\..\podkop-ports\podkop-ports.sh")
+﻿param([string]$Podkop="$PSScriptRoot\podkop-ports.sh")
 $ErrorActionPreference='Stop'
 $compiler="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 if(!(Test-Path $Podkop)){throw "Provide -Podkop path to podkop-ports.sh"}

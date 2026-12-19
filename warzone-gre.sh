@@ -10,7 +10,19 @@ G=/etc/wz18
 F=/usr/share/nftables.d/chain-pre
 fail(){ echo "Ошибка. $*" >&2;exit 1; }
 say(){ echo "$*" >&2; }
-ask(){ printf '%s ' "$1" >&2;IFS= read -r answer || exit 1; }
+ask(){
+ if [ -n "${WZ_GUI:-}" ];then
+   case "$1" in
+     *"[y/N]"|*"[да/нет]") printf '%s YES %s\n' "$WZ_GUI" "$1" >&2;;
+     *) printf '%s ASK %s\n' "$WZ_GUI" "$1" >&2;;
+   esac
+ else printf '%s ' "$1" >&2;fi
+ IFS= read -r answer || exit 1
+}
+wz_confirm_connection(){
+ if [ -n "${WZ_GUI:-}" ];then printf '%s KEEP\n' "$WZ_GUI" >&2;fi
+ IFS= read -r -t 75 answer
+}
 yes(){ ask "$1 [y/N]";case "$answer" in y|Y|да|Да) return 0;; *) return 1;;esac; }
 need(){ for tool in "$@";do command -v "$tool" >/dev/null || fail "Требуется $tool";done; }
 field(){ ask "$1 [$2]";[ -n "$answer" ] || answer=$2; }
@@ -270,7 +282,7 @@ ep_apply(){
  setsid sh -c 'i=0; while [ "$i" -lt 60 ];do sleep 3; [ "$(cat "$1/armed" 2>/dev/null)" = "$3" ] || exit 0; i=$((i+1)); done; exec "$2" _ep_timer "$3"' sh "$B" "$SELF" "$token" 8>&- 9>&- </dev/null >/dev/null 2>&1 &
  if ep_stop && ep_copy "$T/after" && ep_reload && ep_up && ep_verify;then
    say 'Проверьте трафик. Введите OK в течение 75 секунд для сохранения.'
-   if IFS= read -r -t 75 answer && [ "$answer" = OK ];then
+   if wz_confirm_connection && [ "$answer" = OK ];then
      [ "$(cat "$B/armed")" = "$token" ] || fail 'Таймер истёк.'
      ep_hash >"$B/hash"
      mv "$B/armed" "$B/confirmed"
@@ -357,7 +369,7 @@ router(){
  /etc/init.d/wz18-watch enable
  /etc/init.d/wz18-watch start
  say 'Проверьте сеть и введите OK в течение 75 секунд.'
- IFS= read -r -t 75 answer && [ "$answer" = OK ] || fail 'Отмена установки.'
+ wz_confirm_connection && [ "$answer" = OK ] || fail 'Отмена установки.'
  rm -f "$D/installing"
  say 'Установлено. /usr/sbin/wz18 status'
 }
