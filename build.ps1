@@ -1,11 +1,19 @@
-﻿param([string]$Podkop="$PSScriptRoot\podkop-ports.sh")
 $ErrorActionPreference='Stop'
-$compiler="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-if(!(Test-Path $Podkop)){throw "Provide -Podkop path to podkop-ports.sh"}
-$exe="$PSScriptRoot\Warzone-Setup.exe"
-& $compiler /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 /r:System.Windows.Forms.dll /r:System.Drawing.dll "/out:$exe" "/resource:$PSScriptRoot\warzone-gre.sh,warzone-gre.sh" "/resource:$Podkop,podkop-ports.sh" "/resource:$PSScriptRoot\Warzone.ps1,Warzone.ps1" "$PSScriptRoot\Wizard.cs"
-if ($LASTEXITCODE){throw 'Build failed'}
-$proc=Start-Process -FilePath $exe -ArgumentList '--self-test' -WindowStyle Hidden -PassThru -Wait
-if ($proc.ExitCode){throw "Self-test failed: $($proc.ExitCode)"}
-Get-FileHash $exe -Algorithm SHA256 | Format-List
-
+Push-Location $PSScriptRoot
+try {
+ $csc="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+ $hashes=foreach($name in 'Warzone-Setup','Warzone-Preview'){
+  $out=Join-Path $PWD "$name.exe"
+  $kind=if($name -eq 'Warzone-Setup'){'FULL'}else{'DEMO'}
+  & $csc /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll /r:Microsoft.CSharp.dll "/define:$kind" "/out:$out" /resource:warzone-gre.sh,warzone-gre.sh /resource:podkop-ports.sh,podkop-ports.sh /resource:Warzone.ps1,Warzone.ps1 /resource:checks.sh,checks.sh *.cs |Out-Host
+  if($LASTEXITCODE){throw 'Compile error'}
+  $err=[IO.Path]::GetTempFileName()
+  try{
+   $proc=Start-Process -FilePath $out -ArgumentList '--self-test' -RedirectStandardError $err -WindowStyle Hidden -PassThru -Wait
+   if($proc.ExitCode){Get-Content $err |Out-Host;throw 'Self-test failed'}
+  }finally{Remove-Item -LiteralPath $err}
+  "$((Get-FileHash $out).Hash.ToLowerInvariant())  $name.exe"
+ }
+ $hashes | Set-Content SHA256SUMS.txt -Encoding ascii
+ $hashes
+}finally{Pop-Location}

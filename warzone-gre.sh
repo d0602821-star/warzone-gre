@@ -1,5 +1,5 @@
 #!/bin/sh
-# Call of Duty: Warzone GRE 1.0
+# Call of Duty: Warzone GRE 1.2
 set -eu
 umask 077
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
@@ -71,7 +71,7 @@ vps(){
  client;mtu_input
  v=/usr/local/sbin/wz18
  unit=/etc/systemd/system/wz18.service
- if [ "$cmd" != plan-vps ] && { [ -e "$v" ] || [ -e "$unit" ]; };then
+ if { [ -e "$v" ] || [ -e "$unit" ]; };then
    [ -f "$D/vps-$site" ] || fail 'Уже есть сторонняя установка wz18. Она сохранена.'
  fi
  printf '%s\n' vps wz18.service >"$T/names"
@@ -80,12 +80,12 @@ vps(){
  grep -q '^table inet' "$T/verify"
  nft -c -f "$T/verify"
  say "VPS $site $pl ($nic) ↔ $wan, ПК $pc UDP $port, MTU $mtu"
- [ "$cmd" = plan-vps ] && return 0
  if [ -e "$D/router" ];then fail "На этом узле уже установлен роутер.";fi
  if [ ! -e "$D/vps-$site" ];then
    [ ! -e "/sys/class/net/wz18$site" ] || fail 'Интерфейс занят.'
    if nft list table inet "wz18$site" >/dev/null 2>&1 || [ -n "$(ip route show "$pc/32")" ] || [ -n "$(ip route show "10.253.$net.0/30")" ];then fail 'Конфликт таблицы или маршрутов.';fi
  fi
+ [ "$cmd" = plan-vps ] && return 0
  yes 'Установить GRE, SNAT и правила фильтрации на этом VPS?' || exit 0
  save_setup
  mkdir -p /usr/local/sbin
@@ -101,6 +101,8 @@ vps(){
    systemctl disable --now wz18 || :
    if [ -f "$D/vps.old" ];then
      cp -p "$D/vps.old" "$v";cp -p "$D/unit.old" "$unit";systemctl daemon-reload;systemctl enable --now wz18
+   else
+     rm -f "$v" "$unit" "$D/vps-$site";systemctl daemon-reload
    fi
    fail 'Ошибка запуска. Проверьте journalctl -u wz18.'
  fi
@@ -129,7 +131,7 @@ change(){
  if [ "$cmd" = back ];then ep_back;return;fi
  ep_prepare
  pl=$(sed -n 's/^pl=//p' "$W");de=$(sed -n 's/^de=//p' "$G/duo")
- say "Польша $pl, Германия $de"
+ say "VPS 1 $pl, VPS 2 $de"
  ask 'Сменить pl или de?';site=$answer
  case "$site" in pl)oldip=$pl;net=208;id=18;;de)oldip=$de;net=209;id=19;;*)fail 'Нужна роль pl или de.';;esac
  ipv4 "$oldip" || fail 'Такой VPS не настроен.'
@@ -149,7 +151,7 @@ change(){
    section=$(sed -n 's/.*@.tag="\([A-Za-z0-9_]*\)-out".*/\1/p' "$W"|head -1)
    if [ -f "$G/tag" ];then section=$(cat "$G/tag");fi
    ep_file "$U";stage_url
-   [ "$old" = "$pl" ] || fail 'IP секции отличается от польского GRE.'
+   [ "$old" = "$pl" ] || fail 'IP секции отличается от первого GRE.'
    cat "$T/config/podkop" >"$T/after/podkop"
  fi
  say "GRE $site $oldip → $new. AmneziaWG, DNS, настройки VPS и SSH не меняются."
@@ -330,7 +332,6 @@ router(){
    echo "insert rule inet fw4 $ch $(cat "$file")" |nft -c -f -
  done
  say "WAN $nic $wan, LAN $lan $pc ($mac) UDP $port, PL $pl DE $de, HY2 $tag, MTU $mtu"
- [ "$cmd" = plan-router ] && return 0
  for file in "$W" "$G" /etc/init.d/wz18 /etc/init.d/wz18-watch /etc/hotplug.d/iface/98-wz18 "$F"/input/1[89]-wz18.nft "$F"/forward/1[89]-wz18.nft /sys/class/net/wz18pl /sys/class/net/wz18de;do
    [ ! -e "$file" ] || fail "Уже существует $file. Для смены IP используйте change."
  done
@@ -338,6 +339,7 @@ router(){
  [ ! -e "$D/vps-pl" ] && [ ! -e "$D/vps-de" ] || fail 'Есть установка VPS.'
  grep -Fxq "$pc udp src $port $tag" /etc/podkop-ports/rules || fail 'Не найдено сохранённое правило Podkop Ports.'
  /usr/bin/podkop-ports status >/dev/null || fail 'Проверьте статус Podkop Ports.'
+ [ "$cmd" = plan-router ] && return 0
  yes 'Включить GRE без шифрования и перезагрузить fw4? Работайте по LAN.' || exit 0
  save_setup
  mkdir -p "$G" "$F/input" "$F/forward"
