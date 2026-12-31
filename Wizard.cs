@@ -13,7 +13,7 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using System.Globalization;
 using System.Reflection;
-[assembly:AssemblyVersion("1.2.0.0")]
+[assembly:AssemblyVersion("1.3.0.0")]
 [assembly:AssemblyProduct("Warzone • Мастер сети")]
 partial class WarzoneSetup {
  static Color Ink=Color.FromArgb(20,39,58), Teal=Color.FromArgb(0,111,101),Paper=Color.FromArgb(241,246,249),Muted=Color.FromArgb(70,92,111),Red=Color.FromArgb(184,54,46);
@@ -50,12 +50,12 @@ partial class WarzoneSetup {
  string NameOf(int i){return i==0?"OpenWrt":String.IsNullOrWhiteSpace(country[i].Text)?"VPS "+i:country[i].Text.Trim();}
  string ModeName(string s){switch(s.ToLowerInvariant()){case "pl":return NameOf(1);case "de":return NameOf(2);case "hy2":return "Hysteria 2";case "auto":return "Auto";default:return "Не подтверждён";}}
  WarzoneSetup(bool view){
-  preview=simulation=view;Text="Warzone  •  Мастер сети 1.2"+(view?"   —   Просмотр":"");Font=Face(10,false);ForeColor=Ink;BackColor=Paper;AutoScaleMode=AutoScaleMode.None;
+  preview=simulation=view;Text="Warzone  •  Мастер сети 1.3"+(view?"   —   Просмотр":"");Font=Face(10,false);ForeColor=Ink;BackColor=Paper;AutoScaleMode=AutoScaleMode.None;
   ClientSize=new Size(1040,686);StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;AutoScroll=true;
   if(Screen.PrimaryScreen.WorkingArea.Height<730||Screen.PrimaryScreen.WorkingArea.Width<1050)ClientSize=new Size(Math.Min(1040,Screen.PrimaryScreen.WorkingArea.Width-36),Math.Min(686,Screen.PrimaryScreen.WorkingArea.Height-52));
   Add(this,rail,0,0,226,686,"");rail.BackColor=Ink;
   Txt(rail,22,23,195,32,"WARZONE",17,Color.White,true);
-  Txt(rail,24,57,195,26,"МАСТЕР СЕТИ    /    1.2",9,Color.FromArgb(107,222,199),true);
+  Txt(rail,24,57,195,26,"МАСТЕР СЕТИ    /    1.3",9,Color.FromArgb(107,222,199),true);
   for(int i=0;i<6;i++){int n=i;var b=nav[i]=B(rail,12,120+i*54,202,"   0"+(i+1)+"     "+titles[i],delegate{Go(n);});b.Height=46;b.FlatAppearance.BorderSize=0;b.TextAlign=ContentAlignment.MiddleLeft;b.FlatAppearance.MouseOverBackColor=Color.FromArgb(37,76,93);}
   profileLoad=B(rail,20,525,185,"Открыть профиль",LoadProfile);
   profileSave=B(rail,20,575,185,"Сохранить профиль",SaveProfile);
@@ -104,8 +104,8 @@ partial class WarzoneSetup {
  void Go(int n){
   if(polling){status.Text="Дождитесь окончания опроса.";return;}if(running||n<0||n>5)return;
   watch.Stop();page=n;for(int i=0;i<6;i++){pages[i].Visible=i==n;nav[i].BackColor=i==n?Teal:Ink;nav[i].ForeColor=i==n?Color.White:Color.FromArgb(206,221,232);}
-  heading.Text=new[]{"Выбор маршрута","Роутер и игровой ПК","Серверы GRE","Проверка и установка","Матч в Warzone","Обслуживание"}[n];
-  sub.Text=new[]{"Call of Duty: Warzone    /    Настройка игрового UDP на OpenWrt","Проверьте выбранный сетевой адаптер. SSH подключается от имени root.","Укажите названия стран или городов. Для каждой роли нужен отдельный VPS.","Начните с проверки. Действия с оборудованием потребуют подтверждения.","Обновление каждые 10 секунд. Перед сменой режима закройте игру.","Для замены адреса сначала подготовьте новый сервер."}[n];
+  heading.Text=new[]{"Выбор маршрута","Роутер и игровой ПК","Серверы GRE","Проверка и установка","Мониторинг матча","Обслуживание"}[n];
+  sub.Text=new[]{"Call of Duty: Warzone    /    Настройка игрового UDP на OpenWrt","Проверьте выбранный сетевой адаптер. SSH подключается от имени root.","Укажите названия стран или городов. Для каждой роли нужен отдельный VPS.","Начните с проверки. Действия с оборудованием потребуют подтверждения.","Медиана UDP, мс   /   Опрос каждые 10 с   /   Перед сменой маршрута закройте игру.","Для замены адреса сначала подготовьте новый сервер."}[n];
   prev.Enabled=n>0;next.Text=n>=4?"К началу":n==3?"К мониторингу":"Далее  →";
   if(n==3){Review();progress.Value=0;step.Text="Проверьте сводку перед запуском";install.Text=preview?"Демо установки":"Установить";check.Text=preview?"Демо проверки":"Проверить";}
   if(n==4){ShowMonitor();}
@@ -194,6 +194,7 @@ partial class WarzoneSetup {
   using(var f=new WarzoneSetup(view)){
    if(test){try{f.Tests();return 0;}catch(Exception ex){Console.Error.WriteLine(ex);return 1;}}
    if(!view&&args.Length==3&&args[0]=="--link"){try{if(!String.Equals(Path.GetDirectoryName(Path.GetFullPath(args[1])),f.folder,StringComparison.OrdinalIgnoreCase))throw new Exception("Профиль ярлыка не найден.");f.ReadSettings(args[1]);f.Shown+=delegate{f.Go(4);if(args[2]=="status")f.ToggleLive();else f.SafeMode(args[2]);};}catch(Exception ex){MessageBox.Show(ex.Message);return 1;}}
+   if(view)f.Go(4);
    Application.Run(f);
   }return 0;
  }

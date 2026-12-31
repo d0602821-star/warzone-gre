@@ -12,45 +12,61 @@ using System.Net;
 using System.Web.Script.Serialization;
 partial class WarzoneSetup {
  string demoMode="auto",lastGeo="",lastLocation="";
+ int seed;
  void MonitorPage(){
-  var m=pages[4];var hero=Box(m,18,16,718,130,Ink);
-  stamp=Txt(hero,18,8,689,25,"",9,Color.FromArgb(118,230,207),true);
-  server=Txt(hero,16,32,678,43,"",19,Color.White,true);
-  place=Txt(hero,19,77,678,22,"",10,Color.LightSteelBlue);
-  route=Txt(hero,19,100,683,26,"",10,Color.White,true);
+  var m=pages[4];
+  var hero=Box(m,14,10,726,83,Ink);
+  stamp=Txt(hero,15,4,392,22,"",9,Color.FromArgb(118,230,207),true);
+  server=Txt(hero,13,23,388,34,"",16,Color.White,true);
+  place=Txt(hero,15,56,376,22,"",9,Color.LightSteelBlue);
+  route=Txt(hero,390,5,329,46,"",10,Color.White,true);
+  activity=Txt(hero,390,53,330,24,"",9,Color.LightSteelBlue);
   for(int i=0;i<2;i++){
-   var card=Box(m,18+365*i,159,353,103,Paper);
-   area[i]=Txt(card,15,7,320,26,"",11,Muted,true);
-   latency[i]=Txt(card,13,35,181,54,"—",24,Ink,true);
-   sampleCount[i]=Txt(card,194,41,151,46,"",9,Muted);
+   var card=Box(m,14+368*i,101,358,60,Paper);
+   Color tone=i==0?Teal:Blue;
+   Box(card,0,0,4,60,tone);
+   area[i]=Txt(card,12,4,212,25,"",10,tone,true);
+   sampleCount[i]=Txt(card,12,29,212,24,"",9,Muted);
+   latency[i]=Txt(card,224,4,132,51,"—",18,tone,true);
   }
-  advice=Txt(m,20,269,710,31,"",11,Teal,true);activity=Txt(m,20,301,710,28,"",9,Muted);
-  for(int i=0;i<4;i++){var mode=new[]{"auto","pl","de","hy2"}[i];modeButtons[i]=B(m,18+i*181,338,174,mode,delegate{SafeMode(mode);});}
-  Tick(m,geo,20,389,695,"Геолокация   ·   передавать IP игрового сервера на ipwho.is",false);geo.Enabled=!preview;
-  connect=B(m,18,430,271,"Начать мониторинг",ToggleLive,true);
-  Txt(m,302,423,434,49,preview?"Демо. Кнопки меняют только пример на экране.":"Нужен проверенный ключ хоста и вход без запроса пароля.",9,Muted);
+  plot.Font=Face(8,false);
+  Add(m,plot,14,166,726,134,"");
+  advice=Txt(m,16,302,725,30,"",10,Teal,true);
+  for(int i=0;i<4;i++){var mode=new[]{"auto","pl","de","hy2"}[i];modeButtons[i]=B(m,14+i*183,337,177,mode,delegate{SafeMode(mode);});}
+  Tick(m,geo,16,383,718,"Геолокация   ·   передавать IP игрового сервера на ipwho.is",false);geo.Enabled=!preview;
+  connect=B(m,14,427,252,"Начать мониторинг",ToggleLive,true);
+  Txt(m,280,420,460,52,preview?"Демо без сети. Наведите курсор на график для сравнения.":"Нужен вход по SSH без пароля и проверенный ключ хоста.",9,Muted);
  }
  void ShowMonitor(){
-  live=preview;
+  live=preview;plot.Reset("");plot.Message="История задержки появится после начала замеров";
   for(int i=0;i<4;i++){var b=modeButtons[i];b.Text=ModeName(new[]{"auto","pl","de","hy2"}[i]);b.Visible=gre.Checked&&(i==1||i==3||de.Checked);}
   connect.Enabled=gre.Checked;connect.Text=preview?"Следующий пример":"Начать мониторинг";
-  if(!de.Checked)demoMode="pl";if(!gre.Checked){Empty("Только Podkop","Для определения матча нужен модуль GRE snapshot на роутере.");return;}
-  if(preview){Poll();watch.Start();}else Empty("Мониторинг выключен","Нажмите «Начать мониторинг», чтобы запросить данные у OpenWrt.");
+  demoMode=de.Checked?"auto":"pl";if(!gre.Checked){Empty("Только Podkop","Для определения матча нужен модуль GRE snapshot на роутере.");return;}
+  if(preview){frame=0;SeedDemo();watch.Start();}else Empty("Мониторинг выключен","Нажмите «Начать мониторинг», чтобы запросить данные у OpenWrt.");
  }
  void Empty(string title,string note){
-  server.Text=title;route.Text=place.Text=activity.Text="";stamp.Text=preview?"ПРИМЕР    /    БЕЗ СЕТИ":"WARZONE    /    НЕТ ДАННЫХ";advice.Text=note;
-  for(int i=0;i<2;i++){latency[i].Text="—";latency[i].ForeColor=Muted;area[i].Text=NameOf(i+1);sampleCount[i].Text="нет данных";}
+  foreach(var b in modeButtons){b.BackColor=Color.White;b.ForeColor=Ink;}plot.Reset("");plot.Message=title;
+  ClearLabels(title,note);
+ }
+ void ClearLabels(string title,string note){
+  stamp.ForeColor=Color.FromArgb(118,230,207);server.Text=title;route.Text=place.Text=activity.Text="";stamp.Text=preview?"ПРИМЕР    /    БЕЗ СЕТИ":"WARZONE    /    НЕТ ДАННЫХ";advice.Text=note;
+  for(int i=0;i<2;i++){sampleCount[i].ForeColor=Muted;latency[i].Text="—";latency[i].ForeColor=Muted;area[i].Text=NameOf(i+1);sampleCount[i].Text="нет данных";}
+ }
+ void SeedDemo(){
+  plot.Reset("");frame+=3;
+  for(seed=29;seed>0;seed--)Poll();
+  Poll();
  }
  void ToggleLive(){
-  if(preview){Poll();return;}
-  if(!gre.Checked||polling)return;
+  if(preview){SeedDemo();return;}
+  if(polling){status.Text="Дождитесь ответа на текущий запрос.";return;}if(!gre.Checked)return;
   if(!live){IP(0);FindSSH();live=true;connect.Text="Остановить мониторинг";Poll();watch.Start();}
   else{live=false;watch.Stop();ShowMonitor();}
  }
  void SafeMode(string mode){
   try{
    if(!Actions().Contains(mode)||mode=="status")throw new Exception("Режим недоступен.");
-   if(preview){demoMode=mode;Poll();return;}
+   if(preview){demoMode=mode;SeedDemo();return;}
    if(polling||running){status.Text="Дождитесь окончания опроса.";return;}
    GameClosed();var p=Op("remove");p.body=Resource(files[0]);p.args=mode;p.write=true;
    if(!Confirm("Роутер "+p.host+"\r\nПереключить маршрут на «"+ModeName(mode)+"»? Текущие соединения могут прерваться.",false))return;
@@ -58,10 +74,14 @@ partial class WarzoneSetup {
   }catch(Exception e){MessageBox.Show(e.Message);}
  }
  string[] Demo(){
-  int n=frame++%4;string pref=de.Checked?demoMode:"pl";if(demoMode=="hy2")pref="hy2";
+  int n=frame++%30;string pref=de.Checked?demoMode:"pl";if(demoMode=="hy2")pref="hy2";
   string active=pref=="auto"?"pl":pref;
   var rows=new List<string>{"mode="+(active=="hy2"?"hy2":"direct")+" preference="+pref,"vps "+addr[1].Text+" "+(de.Checked?addr[2].Text:"off"),"game 203.0.113.75 44998 "+active+" "+(118+n*2)+" "+(92+n)};
-  if(active!="hy2"&&de.Checked)rows.Add("rtt "+(40+n)+" "+(36+n)+" de 5 5");
+  if(active!="hy2"&&de.Checked){
+   int a=40+(int)(Math.Sin(n*1.52)*3)+(n==9?10:n==23?6:0);
+   int b=35+(int)(Math.Cos(n*1.19)*3)+(n==16?8:0);
+   rows.Add("rtt "+a+" "+b+(a<b?" pl":" de")+" 5 5");
+  }
   return rows.ToArray();
  }
  static string[] Fields(string[] rows,string prefix){return ((rows.FirstOrDefault(x=>x.StartsWith(prefix,StringComparison.Ordinal))??"")+"       ").Split(' ');}
@@ -69,23 +89,45 @@ partial class WarzoneSetup {
   var state=Fields(rows,"mode=");var g=Fields(rows,"game ");var r=Fields(rows,"rtt ");var h=Fields(rows,"vps ");
   if(state[0]==""){Empty("Нет ответа монитора","Проверьте установку модуля snapshot.");return;}
   bool dual=h[2]!=""&&h[2]!="off";string pref=state[1].Replace("preference=","");
-  Empty(g[1]==""?"Ожидание матча":g[1]+":"+g[2],"Пока нет свежих замеров по двум маршрутам.");
-  stamp.Text=(preview?"ДЕМО    /    ":"")+"WARZONE     •     "+DateTime.Now.ToString("HH:mm:ss")+"     /     10 с";
-  for(int i=0;i<2;i++)area[i].Text=NameOf(i+1)+"   ·   "+(i==1&&!dual?"выключен":h[i+1]);
-  route.Text="Режим   "+(state[0]=="mode=hy2"?"Hysteria 2":ModeName(pref));
-  if(g[1]==""){advice.Text="Непрерывный поток игрового UDP пока не обнаружен.";return;}
-  place.Text=location;route.Text+="      /      Текущий маршрут   "+ModeName(g[3]);
-  activity.Text="За 2 секунды     ↑ "+g[4]+"     ↓ "+g[5]+" пакетов     •     Задержка измеряется по UDP вне игры";
-  if(state[0]!="mode=direct"){advice.Text="Активен резервный выход через Podkop.";return;}
-  if(!dual){advice.Text="Один VPS. Сравнение задержек отключено.";return;}
-  double[] v=new double[2];bool both=true;
+  ClearLabels(g[1]==""?"Ожидание матча":g[1]+":"+g[2],"Пока нет свежих замеров по двум маршрутам.");
+  stamp.Text=(preview?"ДЕМО":"SSH  •  ответ получен")+"     /     "+DateTime.Now.ToString("HH:mm:ss");
   for(int i=0;i<2;i++){
-   bool ok=double.TryParse(r[i+1],NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out v[i]);both&=ok;
-   latency[i].Text=ok?r[i+1]+" мс":"—";sampleCount[i].Text=ok?r[4+i]+" из 5 ответов":"нет ответа";
+   area[i].Text=(i==0?"━━  ":"┄┄  ")+NameOf(i+1);
+   latency[i].ForeColor=i==0?Teal:Blue;
   }
-  if(both&&v[0]!=v[1]){latency[0].ForeColor=v[0]<v[1]?Teal:Red;latency[1].ForeColor=v[1]<v[0]?Teal:Red;}
-  if(pref=="auto"&&(r[3]=="pl"||r[3]=="de"))advice.Text="Auto для нового соединения   →   "+ModeName(r[3])+"    •    Текущий матч сохраняет маршрут";
-  else if(pref!="auto")advice.Text="Маршрут выбран вручную.";
+  route.Text="Режим    "+(state[0]=="mode=hy2"?"Hysteria 2":ModeName(pref));
+  for(int i=0;i<4;i++){
+   bool selected=(state[0]=="mode=hy2"?"hy2":pref)==new[]{"auto","pl","de","hy2"}[i];
+   modeButtons[i].BackColor=selected?Ink:Color.White;
+   modeButtons[i].ForeColor=selected?Color.White:Ink;
+  }
+  if(g[1]==""){EmptyGraph("Ожидание игрового трафика UDP");return;}
+  place.Text=location==""?"Игровой сервер":location;
+  route.Text+="\nМаршрут    "+ModeName(g[3]);
+  activity.Text="За 2 с      ↑ "+g[4]+"      ↓ "+g[5]+" пакетов";
+  if(state[0]!="mode=direct"){EmptyGraph("Резерв Podkop активен. Замеры GRE недоступны.");return;}
+  if(!dual){EmptyGraph("Один VPS. Сравнение задержек отключено.");return;}
+  string key=String.Join("/",g[1],g[2],h[1],h[2]);
+  double?[] v=new double?[2];
+  for(int i=0;i<2;i++){
+   double value; int replies;
+   bool valid=int.TryParse(r[4+i],out replies)&&replies>=0&&replies<=5;
+   if(valid&&replies>0&&double.TryParse(r[i+1],NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out value)&&value>=0&&value<60000)
+    v[i]=value;
+   latency[i].Text=v[i].HasValue?v[i].Value+" мс":"—";
+   sampleCount[i].Text=valid?replies+" из 5 ответов  ·  "+h[i+1]:"нет замера  ·  "+h[i+1];
+   sampleCount[i].ForeColor=valid&&replies<5?Red:Muted;
+  }
+
+  plot.Message="Нет свежих данных по задержке UDP";
+  plot.Append(key,DateTime.Now.AddSeconds(-seed*10),v[0],v[1],NameOf(1),NameOf(2));
+  if(!v[0].HasValue||!v[1].HasValue)advice.Text="Неполные данные UDP. Пропуски на графике не означают нулевой пинг.";
+  else if(pref=="auto"&&(r[3]=="pl"||r[3]=="de"))advice.Text="Auto рекомендует "+ModeName(r[3])+" для нового соединения. Маршрут матча сохранён.";
+  else advice.Text="Разница задержек   "+Math.Abs(v[0].Value-v[1].Value).ToString("0.#")+" мс";
+ }
+ void EmptyGraph(string message){
+  plot.Reset("");plot.Message=message;
+  advice.Text="Сравнение доступно во время матча с двумя серверами GRE.";
  }
  string GeoLocation(string ip){
   if(lastGeo==ip)return lastLocation;
@@ -98,18 +140,25 @@ partial class WarzoneSetup {
    }
   }catch{}return "Город не определён";
  }
+ void ConnectionError(string error){
+  ClearLabels("Нет связи с роутером",error);
+  stamp.Text="ОШИБКА SSH    /    "+DateTime.Now.ToString("HH:mm:ss");
+  stamp.ForeColor=Color.LightSalmon;
+  foreach(var b in modeButtons){b.BackColor=Color.White;b.ForeColor=Ink;}
+  plot.Gap();
+ }
  void Poll(){
   if(page!=4||polling||running||!gre.Checked)return;
   if(preview){Render(Demo(),"Германия, Франкфурт   ·   вымышленные данные");return;}
   if(!live)return;Plan p;
   try{p=Probe(0,"snapshot");p.quiet=true;}catch(Exception e){Empty("Проверьте параметры",e.Message);return;}
-  polling=true;bool lookup=geo.Checked;var rows=new List<string>();p.collect=rows.Add;
+  stamp.Text="Запрос данных…";polling=true;bool lookup=geo.Checked;var rows=new List<string>();p.collect=rows.Add;
   Task.Factory.StartNew(delegate{
    string err="",location="";
    try{if(RunSsh(p)!=0)throw new Exception("Проверьте SSH, ключ хоста и /etc/wz18/snapshot.");
     string ip=Fields(rows.ToArray(),"game ")[1];if(lookup&&ip!="")location=GeoLocation(ip);
    }catch(Exception e){err=e.Message;}
-   if(!IsDisposed&&IsHandleCreated)BeginInvoke(new Action(delegate{polling=false;if(page!=4||!live)return;if(err!="")Empty("Нет связи с роутером",err);else Render(rows.ToArray(),geo.Checked?location:"");}));
+   if(!IsDisposed&&IsHandleCreated)BeginInvoke(new Action(delegate{polling=false;if(page!=4||!live)return;if(err!="")ConnectionError(err);else Render(rows.ToArray(),geo.Checked?location:"");}));
   });
  }
 }
