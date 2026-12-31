@@ -6,7 +6,7 @@ using System.Windows.Forms;
 
 partial class WarzoneSetup {
     readonly PingPlot plot = new PingPlot();
-    static readonly Color Blue = Color.FromArgb(65,92,198);
+    static readonly Color Blue = Color.FromArgb(124,180,255);
     sealed class PingPlot : Control {
         sealed class Sample {
             public DateTime time;
@@ -52,9 +52,9 @@ partial class WarzoneSetup {
             base.Dispose(disposing);
         }
         float X(int i) {
-            if (Count < 2) return Width - 29;
+            if (Count < 2) return Width - 44;
             double span = (points[Count-1].time-points[0].time).TotalSeconds;
-            return 42 + (Width-71)*(float)(span>0 ? (points[i].time-points[0].time).TotalSeconds/span : (double)i/(Count-1));
+            return 54 + (Width-98)*(float)(span>0 ? (points[i].time-points[0].time).TotalSeconds/span : (double)i/(Count-1));
         }
         protected override void OnMouseLeave(EventArgs e) { HideCursor(); }
         protected override void OnMouseMove(MouseEventArgs e) {
@@ -81,28 +81,28 @@ partial class WarzoneSetup {
                 return;
             }
             low=Math.Max(0,Math.Floor((low-2)/5)*5);
-            double step=Math.Max(5,Math.Ceiling((high+2-low)/10)*5);
-            float bottom=Height-27;
-            using(var grid=new Pen(Color.FromArgb(211,224,233))) {
-                for(int i=0;i<3;i++) {
-                    float y=bottom-i*(bottom-13)/2;
-                    g.DrawLine(grid,42,y,Width-29,y);
-                    TextRenderer.DrawText(g,(low+i*step).ToString(),Font,new Point(4,(int)y-8),Muted);
+            double step=Math.Max(6,Math.Ceiling((high+2-low)/4)*2);
+            float bottom=Height-39;
+            using(var grid=new Pen(Color.FromArgb(47,66,92))) {
+                for(int i=0;i<5;i++) {
+                    float y=bottom-i*(bottom-19)/4;
+                    g.DrawLine(grid,54,y,Width-44,y);
+                    TextRenderer.DrawText(g,(low+i*step/2).ToString(),Font,new Point(4,(int)y-8),Muted);
                 }
                 if(cursor>=0) g.DrawLine(Pens.SlateGray,X(cursor),8,X(cursor),bottom);
             }
             int stride=Math.Max(1,(Count-1+4)/5);
             for(int i=Count-1;i>=0;i-=stride)
-                TextRenderer.DrawText(g,points[i].time.ToString("HH:mm:ss"),Font,new Point((int)X(i)-27,Height-21),Muted);
-            for(int j=0;j<2;j++) using(var pen=new Pen(j==0?Teal:Blue,2.4f)) {
+                TextRenderer.DrawText(g,points[i].time.ToString("HH:mm:ss"),Font,new Point((int)X(i)-34,Height-29),Muted);
+            for(int j=0;j<2;j++) using(var pen=new Pen(j==0?Teal:Blue,3.1f)) {
                 if(j==1) pen.DashStyle=DashStyle.Dash;
                 PointF? prev=null;
                 for(int i=0;i<Count;i++) {
                     var v=points[i].values[j];
                     if(!v.HasValue) {prev=null;continue;}
-                    var p=new PointF(X(i),bottom-(float)((v.Value-low)/(2*step))*(bottom-13));
+                    var p=new PointF(X(i),bottom-(float)((v.Value-low)/(2*step))*(bottom-19));
                     if(prev.HasValue && (points[i].time-points[i-1].time).TotalSeconds<19) g.DrawLine(pen,prev.Value,p);
-                    float r=i==cursor||i==Count-1?4:2;
+                    float r=i==cursor||i==Count-1?5:3;
                     g.FillEllipse(pen.Brush,p.X-r,p.Y-r,2*r,2*r);
                     prev=p;
                 }

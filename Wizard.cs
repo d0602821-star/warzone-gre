@@ -13,10 +13,38 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using System.Globalization;
 using System.Reflection;
-[assembly:AssemblyVersion("1.3.0.0")]
+[assembly:AssemblyVersion("1.4.0.0")]
 [assembly:AssemblyProduct("Warzone • Мастер сети")]
 partial class WarzoneSetup {
- static Color Ink=Color.FromArgb(20,39,58), Teal=Color.FromArgb(0,111,101),Paper=Color.FromArgb(241,246,249),Muted=Color.FromArgb(70,92,111),Red=Color.FromArgb(184,54,46);
+ static Color Ink=Color.FromArgb(232,239,249), Teal=Color.FromArgb(90,226,181),Paper=Color.FromArgb(25,39,61),Muted=Color.FromArgb(169,188,213),Red=Color.FromArgb(255,192,103);
+ static readonly Color Night=Color.FromArgb(13,22,37), Accent=Color.FromArgb(30,89,151), Surface=Color.FromArgb(19,31,50);
+ void Theme(Control parent){
+  foreach(Control c in parent.Controls){
+   if(c is TextBoxBase||c is ComboBox||c is NumericUpDown){
+    c.BackColor=Color.FromArgb(35,52,77);c.ForeColor=Ink;
+    if(c is ComboBox)((ComboBox)c).FlatStyle=FlatStyle.Flat;
+   }
+   if(c is Button){
+    var b=(Button)c;b.FlatAppearance.MouseOverBackColor=Color.FromArgb(42,82,121);
+    b.FlatAppearance.MouseDownBackColor=Accent;
+   }
+   if(c is Panel)Theme(c);
+  }
+ }
+ void LayoutPage(bool monitor){
+  int dx=monitor?240:0,dy=monitor?200:0;
+  var bounds=Screen.FromControl(this).WorkingArea;
+  SuspendLayout();
+  AutoScrollPosition=Point.Empty;
+  tabs.Size=new Size(754+dx,482+dy);
+  foot.SetBounds(256,595+dy,754+dx,76);
+  next.Left=573+dx;prev.Left=446+dx;status.Width=433+dx;
+  stop.Location=new Point(838+dx,610+dy);
+  badge.Left=737+dx;rail.Height=686+dy;
+  ClientSize=new Size(Math.Min(1040+dx,bounds.Width-36),Math.Min(686+dy,bounds.Height-52));
+  if(Visible)Location=new Point(bounds.Left+(bounds.Width-Width)/2,bounds.Top+(bounds.Height-Height)/2);
+  ResumeLayout(true);
+ }
  Panel rail=new Panel(),foot=new Panel();
  Panel[] pages=new Panel[6];Button[] nav=new Button[6],modeButtons=new Button[4];
  string[] titles={"Сценарий","Роутер и ПК","Серверы","Установка","Мониторинг","Обслуживание"};
@@ -38,7 +66,7 @@ partial class WarzoneSetup {
  }
  static Panel Box(Control p,int x,int y,int w,int h,Color c){return Add(p,new Panel{BackColor=c},x,y,w,h,"");}
  static Button B(Control p,int x,int y,int w,string s,Action a,bool main=false){
-  Button b=Btn(p,x,y,w,s,a);b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=main?0:1;b.FlatAppearance.BorderColor=Color.FromArgb(198,213,221);b.BackColor=main?Teal:Color.White;b.ForeColor=main?Color.White:Ink;b.Font=Face(10,true);b.Cursor=Cursors.Hand;b.Height=38;return b;
+  Button b=Btn(p,x,y,w,s,a);b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=main?0:1;b.FlatAppearance.BorderColor=Color.FromArgb(53,76,108);b.BackColor=main?Accent:Paper;b.ForeColor=main?Color.White:Ink;b.Font=Face(10,true);b.Cursor=Cursors.Hand;b.Height=38;return b;
  }
  static void F(Control p,Control c,int x,int y,int w,string title,string v){
   Txt(p,x,y,w,23,title,9,Muted,true);Add(p,c,x,y+27,w,30,v);c.Font=Face(11,false);
@@ -50,28 +78,28 @@ partial class WarzoneSetup {
  string NameOf(int i){return i==0?"OpenWrt":String.IsNullOrWhiteSpace(country[i].Text)?"VPS "+i:country[i].Text.Trim();}
  string ModeName(string s){switch(s.ToLowerInvariant()){case "pl":return NameOf(1);case "de":return NameOf(2);case "hy2":return "Hysteria 2";case "auto":return "Auto";default:return "Не подтверждён";}}
  WarzoneSetup(bool view){
-  preview=simulation=view;Text="Warzone  •  Мастер сети 1.3"+(view?"   —   Просмотр":"");Font=Face(10,false);ForeColor=Ink;BackColor=Paper;AutoScaleMode=AutoScaleMode.None;
+  preview=simulation=view;Text="Warzone  •  Мастер сети 1.4"+(view?"   —   Просмотр":"");Font=Face(10,false);ForeColor=Ink;BackColor=Night;AutoScaleMode=AutoScaleMode.None;
   ClientSize=new Size(1040,686);StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;AutoScroll=true;
   if(Screen.PrimaryScreen.WorkingArea.Height<730||Screen.PrimaryScreen.WorkingArea.Width<1050)ClientSize=new Size(Math.Min(1040,Screen.PrimaryScreen.WorkingArea.Width-36),Math.Min(686,Screen.PrimaryScreen.WorkingArea.Height-52));
-  Add(this,rail,0,0,226,686,"");rail.BackColor=Ink;
+  Add(this,rail,0,0,226,686,"");rail.BackColor=Surface;
   Txt(rail,22,23,195,32,"WARZONE",17,Color.White,true);
-  Txt(rail,24,57,195,26,"МАСТЕР СЕТИ    /    1.3",9,Color.FromArgb(107,222,199),true);
+  Txt(rail,24,57,195,26,"МАСТЕР СЕТИ    /    1.4",9,Color.FromArgb(107,222,199),true);
   for(int i=0;i<6;i++){int n=i;var b=nav[i]=B(rail,12,120+i*54,202,"   0"+(i+1)+"     "+titles[i],delegate{Go(n);});b.Height=46;b.FlatAppearance.BorderSize=0;b.TextAlign=ContentAlignment.MiddleLeft;b.FlatAppearance.MouseOverBackColor=Color.FromArgb(37,76,93);}
   profileLoad=B(rail,20,525,185,"Открыть профиль",LoadProfile);
   profileSave=B(rail,20,575,185,"Сохранить профиль",SaveProfile);
-  foreach(var b in new[]{profileSave,profileLoad}){b.Enabled=!view;b.BackColor=Color.FromArgb(40,61,80);b.ForeColor=Color.White;b.FlatAppearance.BorderSize=0;}
+  foreach(var b in new[]{profileSave,profileLoad}){b.Visible=!view;b.Enabled=!view;b.BackColor=Color.FromArgb(40,61,80);b.ForeColor=Color.White;b.FlatAppearance.BorderSize=0;}
   Txt(rail,22,622,190,49,view?"Просмотр без SSH\nСохранение отключено":"Локальный профиль\nбез паролей и ключей",9,Color.LightSteelBlue);
   heading=Txt(this,255,16,485,42,"",19,Ink,true);sub=Txt(this,258,59,751,30,"",10,Muted);
-  badge=Txt(this,737,22,273,33,view?"ПРОСМОТР  /  БЕЗ СЕТИ":"НАСТРОЙКА  /  ЛОКАЛЬНО",9,Teal,true);badge.TextAlign=ContentAlignment.MiddleCenter;badge.BackColor=Color.FromArgb(210,240,234);
+  badge=Txt(this,737,22,273,33,view?"ПРОСМОТР  /  БЕЗ СЕТИ":"НАСТРОЙКА  /  ЛОКАЛЬНО",9,Teal,true);badge.TextAlign=ContentAlignment.MiddleCenter;badge.BackColor=Color.FromArgb(22,59,65);
   Add(this,tabs,256,99,754,482,"");
-  for(int i=0;i<6;i++)pages[i]=Box(tabs,0,0,754,482,Color.White);
+  for(int i=0;i<6;i++)pages[i]=Box(tabs,0,0,754,482,Surface);
   Add(this,foot,256,595,754,76,"");
   Add(foot,status,0,4,433,59,view?"Демонстрационные данные. Изменения отключены.":"Открытие вкладок не меняет настройки.");status.ForeColor=Muted;status.TextAlign=ContentAlignment.MiddleLeft;status.AutoEllipsis=true;
   prev=B(foot,446,15,113,"Назад",delegate{Go(page==3&&!gre.Checked?1:page-1);});
   next=B(foot,573,15,181,"Далее  →",delegate{Go(page==1&&!gre.Checked?3:page>=4?0:page+1);},true);
   stop=B(this,838,610,172,"Остановить",delegate{cancelRequested=true;stop.Enabled=false;status.Text="Остановка после текущего шага…";});stop.Visible=false;
   site.Items.AddRange(new object[]{"pl","de"});site.SelectedIndex=0;
-  Home();Router();Servers();DeployPage();MonitorPage();Service();
+  Home();Router();Servers();DeployPage();MonitorPage();Service();Theme(this);
   watch.Interval=10000;watch.Tick+=delegate{Poll();};
   if(view){pc.Text="192.168.10.50";addr[0].Text="192.168.10.1";wan.Text="203.0.113.10";mac.Text="02:00:00:10:00:50";addr[1].Text="198.51.100.20";addr[2].Text="192.0.2.30";tag.Items.AddRange(new object[]{"gaming_proxy","games_backup"});tag.SelectedIndex=0;}
   else DetectPC(false);
@@ -87,8 +115,8 @@ partial class WarzoneSetup {
   Tick(a,auto,28,234,692,"Auto   ·   сравнивать задержку для новых соединений",true);
   Tick(a,shorts,28,272,697,"Создать ярлыки доступных режимов на рабочем столе",true);
   Tick(a,advanced,28,310,689,"Расширенный режим   ·   интерфейсы, MTU и отдельные операции",false);
-  var note=Box(a,26,360,698,103,Color.FromArgb(255,246,226));
-  Txt(note,16,7,668,87,"Нужна готовая секция Podkop. Для GRE требуются публичные IPv4, поддержка протокола 47 и Hysteria 2 на первом VPS. GRE не шифрует трафик. Во время матча Auto сохраняет рабочий маршрут.",10,Color.FromArgb(108,69,18));
+  var note=Box(a,26,360,698,103,Color.FromArgb(57,44,32));
+  Txt(note,16,7,668,87,"Нужна готовая секция Podkop. Для GRE требуются публичные IPv4, поддержка протокола 47 и Hysteria 2 на первом VPS. GRE не шифрует трафик. Во время матча Auto сохраняет рабочий маршрут.",10,Color.FromArgb(255,207,137));
   scenario.SelectedIndexChanged+=delegate{Configure();};advanced.CheckedChanged+=delegate{Configure();};
  }
  void Configure(){
@@ -103,7 +131,7 @@ partial class WarzoneSetup {
  }
  void Go(int n){
   if(polling){status.Text="Дождитесь окончания опроса.";return;}if(running||n<0||n>5)return;
-  watch.Stop();page=n;for(int i=0;i<6;i++){pages[i].Visible=i==n;nav[i].BackColor=i==n?Teal:Ink;nav[i].ForeColor=i==n?Color.White:Color.FromArgb(206,221,232);}
+  watch.Stop();if((page==4)!=(n==4))LayoutPage(n==4);page=n;for(int i=0;i<6;i++){pages[i].Visible=i==n;nav[i].BackColor=i==n?Accent:Surface;nav[i].ForeColor=i==n?Color.White:Color.FromArgb(206,221,232);}
   heading.Text=new[]{"Выбор маршрута","Роутер и игровой ПК","Серверы GRE","Проверка и установка","Мониторинг матча","Обслуживание"}[n];
   sub.Text=new[]{"Call of Duty: Warzone    /    Настройка игрового UDP на OpenWrt","Проверьте выбранный сетевой адаптер. SSH подключается от имени root.","Укажите названия стран или городов. Для каждой роли нужен отдельный VPS.","Начните с проверки. Действия с оборудованием потребуют подтверждения.","Медиана UDP, мс   /   Опрос каждые 10 с   /   Перед сменой маршрута закройте игру.","Для замены адреса сначала подготовьте новый сервер."}[n];
   prev.Enabled=n>0;next.Text=n>=4?"К началу":n==3?"К мониторингу":"Далее  →";
@@ -117,7 +145,7 @@ partial class WarzoneSetup {
   F(b,identity[0],342,15,284,"Ключ SSH • необязательно","");B(b,635,38,95,"Обзор",delegate{Browse(0);}).Enabled=!preview;
   F(b,pc,24,94,193,"IPv4 компьютера","");Number(b,game,232,94,93,"UDP",3074);
   F(b,tag,342,94,388,"Секция Podkop без -out","");tag.AutoCompleteMode=AutoCompleteMode.SuggestAppend;tag.AutoCompleteSource=AutoCompleteSource.ListItems;
-  extra=Box(b,24,170,705,69,Color.White);
+  extra=Box(b,24,170,705,69,Surface);
   F(extra,mac,0,0,230,"MAC компьютера","");F(extra,wan,252,0,219,"Публичный IPv4 WAN","");
   B(extra,492,22,213,"Определить на ПК",delegate{DetectPC(true);}).Enabled=!preview;
   adv=Box(b,24,238,705,74,Paper);F(adv,nic[0],12,5,205,"Устройство WAN","wan");F(adv,lan,239,5,212,"Интерфейс LAN","br-lan");Number(adv,mtu,480,5,198,"MTU туннелей",1476,1280,1476);
@@ -143,7 +171,7 @@ partial class WarzoneSetup {
   step=Txt(d,22,129,700,34,"",11,Ink,true);Add(d,progress,23,168,707,9,"");
   check=B(d,22,194,182,"Проверить",delegate{Deploy(false);});install=B(d,218,194,193,"Установить",delegate{Deploy(true);},true);
   B(d,426,194,305,"Открыть журнал операций",ShowLog);
-  log.Multiline=true;log.ReadOnly=true;log.ScrollBars=ScrollBars.Vertical;log.BorderStyle=BorderStyle.None;log.BackColor=Ink;log.ForeColor=Color.FromArgb(220,240,240);log.Font=new Font("Consolas",10);
+  log.Multiline=true;log.ReadOnly=true;log.ScrollBars=ScrollBars.Vertical;log.BorderStyle=BorderStyle.None;log.BackColor=Night;log.ForeColor=Color.FromArgb(220,240,240);log.Font=new Font("Consolas",10);
   Add(d,log,22,251,710,208,preview?"  Просмотр. Результаты имитируются, подключения отключены.":"  Журнал текущего сеанса. Для начала нажмите «Проверить».");
  }
  void ShowLog(){

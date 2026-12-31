@@ -35,7 +35,7 @@ partial class WarzoneSetup : Form {
   var h=L(p,22,y,772,32,text);h.Font=new Font("Segoe UI Semibold",12);h.ForeColor=Color.FromArgb(21,72,109);
  }
  static Button Btn(Control p,int x,int y,int w,string s,Action click){
-  Button b=Add(p,new Button(),x,y,w,36,s);b.UseVisualStyleBackColor=true;
+  Button b=Add(p,p is Panel?(Button)new RaisedButton():new Button(),x,y,w,36,s);b.UseVisualStyleBackColor=true;
   b.Click+=delegate{try{click();}catch(Exception e){MessageBox.Show(e.Message,"Warzone",MessageBoxButtons.OK,MessageBoxIcon.Warning);}};return b;
  }
  static void Num(Control p,NumericUpDown n,int x,int y,int w,int min,int max,int val){

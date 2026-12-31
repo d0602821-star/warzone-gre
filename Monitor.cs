@@ -14,28 +14,29 @@ partial class WarzoneSetup {
  string demoMode="auto",lastGeo="",lastLocation="";
  int seed;
  void MonitorPage(){
-  var m=pages[4];
-  var hero=Box(m,14,10,726,83,Ink);
+  var m=pages[4];m.Size=new Size(994,682);
+  var hero=Box(m,14,10,966,83,Paper);
   stamp=Txt(hero,15,4,392,22,"",9,Color.FromArgb(118,230,207),true);
   server=Txt(hero,13,23,388,34,"",16,Color.White,true);
   place=Txt(hero,15,56,376,22,"",9,Color.LightSteelBlue);
-  route=Txt(hero,390,5,329,46,"",10,Color.White,true);
-  activity=Txt(hero,390,53,330,24,"",9,Color.LightSteelBlue);
+  route=Txt(hero,600,5,350,46,"",10,Color.White,true);
+  activity=Txt(hero,600,53,350,24,"",9,Color.LightSteelBlue);
   for(int i=0;i<2;i++){
-   var card=Box(m,14+368*i,101,358,60,Paper);
+   var card=Box(m,14+488*i,101,478,60,Paper);
    Color tone=i==0?Teal:Blue;
    Box(card,0,0,4,60,tone);
-   area[i]=Txt(card,12,4,212,25,"",10,tone,true);
-   sampleCount[i]=Txt(card,12,29,212,24,"",9,Muted);
-   latency[i]=Txt(card,224,4,132,51,"—",18,tone,true);
+   area[i]=Txt(card,12,4,300,25,"",10,tone,true);
+   sampleCount[i]=Txt(card,12,29,300,24,"",9,Muted);
+   latency[i]=Txt(card,309,1,166,57,"—",23,tone,true);
   }
-  plot.Font=Face(8,false);
-  Add(m,plot,14,166,726,134,"");
-  advice=Txt(m,16,302,725,30,"",10,Teal,true);
-  for(int i=0;i<4;i++){var mode=new[]{"auto","pl","de","hy2"}[i];modeButtons[i]=B(m,14+i*183,337,177,mode,delegate{SafeMode(mode);});}
-  Tick(m,geo,16,383,718,"Геолокация   ·   передавать IP игрового сервера на ipwho.is",false);geo.Enabled=!preview;
-  connect=B(m,14,427,252,"Начать мониторинг",ToggleLive,true);
-  Txt(m,280,420,460,52,preview?"Демо без сети. Наведите курсор на график для сравнения.":"Нужен вход по SSH без пароля и проверенный ключ хоста.",9,Muted);
+  plot.Font=Face(10,false);
+  Add(m,plot,14,166,966,334,"");
+  advice=Txt(m,16,502,955,30,"",10,Teal,true);
+  for(int i=0;i<4;i++){var mode=new[]{"auto","pl","de","hy2"}[i];modeButtons[i]=B(m,14+i*243,537,237,mode,delegate{SafeMode(mode);});}
+  Tick(m,geo,16,583,718,"Геолокация   ·   передавать IP игрового сервера на ipwho.is",false);geo.Enabled=!preview;geo.Visible=!preview;
+  if(preview)Txt(m,16,583,930,30,"Геолокация отключена. Адреса и задержки в примере вымышлены.",10,Muted);
+  connect=B(m,14,627,252,"Начать мониторинг",ToggleLive,true);
+  Txt(m,292,620,676,52,preview?"Демо без сети. Наведите курсор на график для сравнения.":"Нужен вход по SSH без пароля и проверенный ключ хоста.",10,Muted);
  }
  void ShowMonitor(){
   live=preview;plot.Reset("");plot.Message="История задержки появится после начала замеров";
@@ -45,7 +46,7 @@ partial class WarzoneSetup {
   if(preview){frame=0;SeedDemo();watch.Start();}else Empty("Мониторинг выключен","Нажмите «Начать мониторинг», чтобы запросить данные у OpenWrt.");
  }
  void Empty(string title,string note){
-  foreach(var b in modeButtons){b.BackColor=Color.White;b.ForeColor=Ink;}plot.Reset("");plot.Message=title;
+  foreach(var b in modeButtons){b.BackColor=Paper;b.ForeColor=Ink;}plot.Reset("");plot.Message=title;
   ClearLabels(title,note);
  }
  void ClearLabels(string title,string note){
@@ -98,7 +99,7 @@ partial class WarzoneSetup {
   route.Text="Режим    "+(state[0]=="mode=hy2"?"Hysteria 2":ModeName(pref));
   for(int i=0;i<4;i++){
    bool selected=(state[0]=="mode=hy2"?"hy2":pref)==new[]{"auto","pl","de","hy2"}[i];
-   modeButtons[i].BackColor=selected?Ink:Color.White;
+   modeButtons[i].BackColor=selected?Accent:Paper;
    modeButtons[i].ForeColor=selected?Color.White:Ink;
   }
   if(g[1]==""){EmptyGraph("Ожидание игрового трафика UDP");return;}
@@ -144,7 +145,7 @@ partial class WarzoneSetup {
   ClearLabels("Нет связи с роутером",error);
   stamp.Text="ОШИБКА SSH    /    "+DateTime.Now.ToString("HH:mm:ss");
   stamp.ForeColor=Color.LightSalmon;
-  foreach(var b in modeButtons){b.BackColor=Color.White;b.ForeColor=Ink;}
+  foreach(var b in modeButtons){b.BackColor=Paper;b.ForeColor=Ink;}
   plot.Gap();
  }
  void Poll(){
